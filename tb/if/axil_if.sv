@@ -4,7 +4,7 @@ interface axil_if (
 );
   //aw
   logic [31:0] awaddr;
-  logic [ 2:0] awprot;  //unuttum sor
+  logic [ 2:0] awprot;
   logic        awvalid;
   logic        awready;
   //w
@@ -21,7 +21,7 @@ interface axil_if (
 
   //ar
   logic [31:0] araddr;
-  logic [ 2:0] arprot;  //unuttum sor
+  logic [ 2:0] arprot;
   logic        arvalid;
   logic        arready;
   //r
@@ -69,6 +69,13 @@ interface axil_if (
     input rdata, rresp, rvalid;
   endclocking
 
+  task reset_signals();
+    awvalid <= 1'b0;
+    wvalid  <= 1'b0;
+    bready  <= 1'b0;
+    arvalid <= 1'b0;
+    rready  <= 1'b0;
+  endtask
 
   //aw
   property p_awvalid_held;
