@@ -2,6 +2,7 @@
 -v /home/omer/workspace/UVM-AXIL-APB-BRIDGE/dut/cc_pkg.sv
 -v /home/omer/workspace/UVM-AXIL-APB-BRIDGE/tb/agent/axil/axil_agent_pkg.sv
 -v /home/omer/workspace/UVM-AXIL-APB-BRIDGE/tb/agent/apb/apb_agent_pkg.sv
+-v /home/omer/workspace/UVM-AXIL-APB-BRIDGE/tb/bridge_cfg_pkg.sv
 +incdir+/home/omer/altera_pro/25.1.1/questa_fse/verilog_src/uvm-1.2/src/base
 +incdir+/home/omer/altera_pro/25.1.1/questa_fse/verilog_src/uvm-1.2/src/comps
 +incdir+/home/omer/altera_pro/25.1.1/questa_fse/verilog_src/uvm-1.2/src/dap
