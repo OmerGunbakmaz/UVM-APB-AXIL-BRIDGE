@@ -21,7 +21,16 @@ Documents: [spec.md](spec.md) (DUT behavior), [vplan.md](vplan.md) (features, co
 - **Scoreboard** has no memory model: each AXI access is compared with its own APB transfer. Reads and writes have separate queues, because the bridge may reorder them. The expected slave is computed from the address map and compared with the slave that was really selected.
 - **AXI driver** runs reads and writes in parallel threads, so both can be pending at the same time. It sets `item.done` when the response is taken, and the sequences wait for it.
 - **Tests** share one base test; each test picks its main sequence with a factory override.
-- **Assertions:** `axil_if` and `apb_if` check the protocols and `X` values; `tb_top` checks that at most one `PSEL` is high. Assertion failures are not counted in `UVM_ERROR`, so the log has to be checked for them too.
+
+## Assertions
+
+| Where | Count | What they check |
+|---|---|---|
+| `axil_if` | 11 | On all five channels `VALID` is held and the payload is stable until `READY`; no `X` on `VALID` / `READY` |
+| `apb_if` | 10 | Access phase follows setup, request signals are stable during the access phase, `PSEL` is held until `PREADY`, no `X` on control signals and valid data |
+| `tb_top` | 2 | At most one `PSEL` is high, `PENABLE` is never high without a `PSEL` |
+
+Assertion failures are not counted in `UVM_ERROR`, so the log has to be checked for them too.
 
 ## Results
 
