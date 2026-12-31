@@ -9,5 +9,6 @@ package apb_agent_pkg;
   `include "apb_driver.svh"
   `include "apb_monitor.svh"
   `include "apb_agent.svh"
+  `include "apb_slave_sequence.svh"
 
 endpackage

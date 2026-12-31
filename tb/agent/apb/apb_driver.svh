@@ -25,7 +25,11 @@ class apb_driver extends uvm_driver #(apb_sequence_item);
   endtask : run_phase
 
   task respond(apb_sequence_item item);
-    do @(vif.drv_cb); while (vif.drv_cb.PSEL !== 1);  //setuP 
+    do begin
+      @(vif.drv_cb);
+      if (vif.drv_cb.PSEL !== 1) drive_idle();
+    end while (vif.drv_cb.PSEL !== 1);  //setuP 
+    vif.drv_cb.PREADY <= 1'b0;
     repeat (item.wait_states) @(vif.drv_cb);
     vif.drv_cb.PRDATA  <= item.rdata;
     vif.drv_cb.PREADY  <= 1'b1;
@@ -33,6 +37,12 @@ class apb_driver extends uvm_driver #(apb_sequence_item);
     do @(vif.drv_cb); while (!vif.drv_cb.PENABLE);
     vif.drv_cb.PREADY  <= 1'b0;
     vif.drv_cb.PSLVERR <= 1'b0;
+  endtask
+
+  task drive_idle();
+    vif.drv_cb.PRDATA  <= $urandom();
+    vif.drv_cb.PREADY  <= $urandom_range(1);
+    vif.drv_cb.PSLVERR <= $urandom_range(1);
   endtask
 
 endclass
