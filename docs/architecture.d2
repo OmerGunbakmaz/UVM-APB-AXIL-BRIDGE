@@ -1,0 +1,100 @@
+# UVM-AXIL-APB-BRIDGE testbench architecture
+
+grid-rows: 2
+vertical-gap: 120
+style.fill: "#0d1117"
+
+classes: {
+  box: {
+    style: {
+      fill: "#4b5563"
+      stroke: "#9ca3af"
+      font-color: "#f3f4f6"
+      border-radius: 4
+    }
+  }
+}
+
+(** -> **)[*]: {style.stroke: "#9ca3af"; style.font-color: "#111827"}
+(** <-> **)[*]: {style.stroke: "#9ca3af"; style.font-color: "#111827"}
+
+test: "axil_*_test" {
+  style: {fill: "#2b2f36"; stroke: "#6b7280"; font-color: "#e5e7eb"}
+  grid-rows: 2
+  vertical-gap: 30
+
+  seq: "main sequence\n(smoke / error / random)" {class: box}
+
+  env: "bridge_env" {
+    style: {fill: "#343a42"; stroke: "#8b949e"; font-color: "#e5e7eb"}
+    grid-columns: 3
+    horizontal-gap: 80
+
+    axil: "axil_agent (master)" {
+      style: {fill: "#3f4650"; stroke: "#9ca3af"; font-color: "#e5e7eb"}
+      grid-rows: 2
+      vertical-gap: 50
+      sqr: "sequencer" {class: box}
+      io: "" {
+        style: {fill: transparent; stroke: transparent}
+        grid-columns: 2
+        horizontal-gap: 40
+        drv: "driver" {class: box}
+        mon: "monitor" {class: box}
+      }
+    }
+
+    mid: "" {
+      style: {fill: transparent; stroke: transparent}
+      grid-rows: 3
+      vertical-gap: 30
+      axil_cov: "axil_coverage" {class: box}
+      scb: "scoreboard" {class: box}
+      apb_cov: "apb_coverage" {class: box}
+    }
+
+    apb: "apb_agent x2 (reactive slaves)" {
+      style: {fill: "#3f4650"; stroke: "#9ca3af"; font-color: "#e5e7eb"; multiple: true}
+      grid-rows: 2
+      vertical-gap: 50
+      seq: "slave sequence\n(PRDATA / PSLVERR / wait states)" {class: box}
+      io: "" {
+        style: {fill: transparent; stroke: transparent}
+        grid-columns: 2
+        horizontal-gap: 40
+        mon: "monitor" {class: box}
+        drv: "driver" {class: box}
+      }
+    }
+  }
+}
+
+tb: "tb_top" {
+  style: {fill: "#2b2f36"; stroke: "#6b7280"; font-color: "#e5e7eb"}
+  grid-columns: 3
+  horizontal-gap: 220
+  axil_if: "axil_if\n(SVA)" {class: box}
+  dut: "axi_lite_to_apb\n(DUT)" {
+    style: {fill: "#1f2937"; stroke: "#cbd5e1"; stroke-width: 2; font-color: "#f9fafb"; border-radius: 4}
+  }
+  apb_if: "apb_if x2\n(SVA)" {class: box; style.multiple: true}
+}
+
+# stimulus path
+test.seq -> test.env.axil.sqr
+test.env.axil.sqr -> test.env.axil.io.drv
+test.env.axil.io.drv -> tb.axil_if
+tb.axil_if <-> tb.dut: "AXI4-Lite"
+tb.dut <-> tb.apb_if: "APB"
+
+# reactive slaves
+test.env.apb.seq -> test.env.apb.io.drv
+test.env.apb.io.drv <-> tb.apb_if
+
+# checking
+tb.axil_if -> test.env.axil.io.mon
+tb.apb_if -> test.env.apb.io.mon
+test.env.axil.io.mon -> test.env.mid.scb
+test.env.apb.io.mon -> test.env.mid.scb
+test.env.axil.io.mon -> test.env.mid.axil_cov
+test.env.apb.io.mon -> test.env.mid.apb_cov
