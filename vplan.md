@@ -53,7 +53,9 @@ A test fails on any `UVM_ERROR`, on an assertion failure, or on a timeout.
 
 ### Known coverage holes
 
-To be filled in after the first full run.
+- Exact boundary addresses and `WSTRB = 0` are hit only by `axil_error_test`; AW / W order and pending read + write only by `axil_random_test`. No single test reaches 100%, the results have to be merged.
+- `BREADY` / `RREADY` rise only after the request handshake, so "ready long before valid" is not covered (driver limitation).
+- The driver has at most one outstanding write and one outstanding read, so back-to-back requests in the same direction before the response are not covered.
 
 ## 3. Test list
 
@@ -67,13 +69,13 @@ F6, F10 and F11 are active in all tests.
 
 ### Bug injection
 
-To show that the testbench can find bugs, each bug below is added to a copy of the DUT. At least one test must fail for each.
+To show that the testbench can find bugs, `tb_top` can connect the DUT in a wrong way. From the outside this looks like a DUT bug, and the DUT stays unmodified. Each bug is enabled with a compile option, and at least one test must fail for each.
 
-| Bug | Expected to be caught by |
-|---|---|
-| `PSLVERR` is ignored, response is always `OKAY` | Scoreboard (F5) |
-| `PRDATA` is always taken from slave 0 | Scoreboard (F6) |
-| `PADDR` changes during a wait state | SVA (F10) |
+| Compile option | Looks like | Expected to be caught by |
+|---|---|---|
+| `+define+BUG_PSLVERR` | `PSLVERR` is ignored, response is always `OKAY` | Scoreboard (F5) |
+| `+define+BUG_PRDATA` | `PRDATA` is always taken from slave 0 | Scoreboard (F6) |
+| `+define+BUG_PADDR` | `PADDR` changes during a wait state | SVA (F10) |
 
 ## 4. Out of scope
 
@@ -87,3 +89,5 @@ To show that the testbench can find bugs, each bug below is added to a copy of t
 ## 5. Open questions
 
 See [spec.md](spec.md), section S10.
+
+Observed for F12 (`WSTRB = 0`) in `axil_error_test`: the bridge returns `OKAY` and makes no APB transfer. It does the same for an unmapped address, where any other write gets `DECERR`. Whether this is intended is a question for the designer; the scoreboard reports these writes but does not check them.

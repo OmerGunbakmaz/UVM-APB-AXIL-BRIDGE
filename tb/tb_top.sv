@@ -2,6 +2,7 @@ module tb_top;
 
   import uvm_pkg::*;
   import bridge_cfg_pkg::*;
+  import bridge_test_pkg::*;
 
   logic clk = 0;
   logic rst_n = 0;
@@ -60,8 +61,12 @@ module tb_top;
   logic [          31:0] pwdata;
   logic [           3:0] pstrb;
 
-  assign apb0.PSEL    = psel[0];
-  assign apb0.PADDR   = paddr;
+  assign apb0.PSEL = psel[0];
+`ifdef BUG_PADDR
+  assign apb0.PADDR = (penable && !apb0.PREADY) ? paddr ^ 32'h4 : paddr;
+`else
+  assign apb0.PADDR = paddr;
+`endif
   assign apb0.PPROT   = pprot;
   assign apb0.PENABLE = penable;
   assign apb0.PWRITE  = pwrite;
@@ -69,7 +74,11 @@ module tb_top;
   assign apb0.PSTRB   = pstrb;
 
   assign apb1.PSEL    = psel[1];
-  assign apb1.PADDR   = paddr;
+`ifdef BUG_PADDR
+  assign apb1.PADDR = (penable && !apb1.PREADY) ? paddr ^ 32'h4 : paddr;
+`else
+  assign apb1.PADDR = paddr;
+`endif
   assign apb1.PPROT   = pprot;
   assign apb1.PENABLE = penable;
   assign apb1.PWRITE  = pwrite;
@@ -94,8 +103,16 @@ module tb_top;
       .pwdata_o  (pwdata),
       .pstrb_o   (pstrb),
       .pready_i  ({apb1.PREADY, apb0.PREADY}),
+`ifdef BUG_PRDATA
+      .prdata_i  ({apb0.PRDATA, apb0.PRDATA}),
+`else
       .prdata_i  ({apb1.PRDATA, apb0.PRDATA}),
+`endif
+`ifdef BUG_PSLVERR
+      .pslverr_i (2'b00),
+`else
       .pslverr_i ({apb1.PSLVERR, apb0.PSLVERR}),
+`endif
       .addr_map_i(ADDR_MAP)
   );
 
