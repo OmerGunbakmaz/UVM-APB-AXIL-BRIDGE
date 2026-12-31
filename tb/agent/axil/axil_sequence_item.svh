@@ -17,6 +17,12 @@ class axil_sequence_item extends uvm_sequence_item;
   logic [31 : 0] rdata;
   logic [1:0] resp;
 
+  bit done;
+
+  int unsigned aw_wait, w_wait;
+  int unsigned resp_wait;
+  bit overlap;
+
   constraint c_delay {
     addr_delay dist {0 := 5, [1:5] := 1};
     w_delay    dist {0 := 5, [1:5] := 1};

@@ -49,6 +49,7 @@ class axil_driver extends uvm_driver #(axil_sequence_item);
         drive_w(item);
       join
       get_b(item);
+      item.done = 1'b1;
     end
   endtask
 
@@ -85,6 +86,7 @@ class axil_driver extends uvm_driver #(axil_sequence_item);
       rd_mbx.get(item);
       drive_ar(item);
       get_r(item);
+      item.done = 1'b1;
     end
   endtask
 

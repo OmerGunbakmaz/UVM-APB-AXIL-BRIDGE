@@ -6,6 +6,8 @@ class axil_monitor extends uvm_monitor;
 
   axil_sequence_item aw_q[$], w_q[$], ar_q[$];
 
+  int unsigned aw_cnt, w_cnt, b_cnt, r_cnt;
+
   function new(string name = "axil_monitor", uvm_component parent);
     super.new(name, parent);
   endfunction
@@ -23,6 +25,7 @@ class axil_monitor extends uvm_monitor;
       if (vif.rst_n !== 1'b1) continue;
       collect_requests();
       collect_responses();
+      count_waits();
     end
   endtask
 
@@ -33,6 +36,7 @@ class axil_monitor extends uvm_monitor;
       item = axil_sequence_item::type_id::create("item");
       item.addr = vif.mon_cb.awaddr;
       item.prot = vif.mon_cb.awprot;
+      item.aw_wait = aw_cnt;
       aw_q.push_back(item);
     end
     //w
@@ -40,6 +44,7 @@ class axil_monitor extends uvm_monitor;
       item = axil_sequence_item::type_id::create("item");
       item.wdata = vif.mon_cb.wdata;
       item.wstrb = vif.mon_cb.wstrb;
+      item.w_wait = w_cnt;
       w_q.push_back(item);
     end
     //ar
@@ -57,12 +62,16 @@ class axil_monitor extends uvm_monitor;
     if (vif.mon_cb.bvalid === 1'b1 && vif.mon_cb.bready === 1'b1) begin
       if (aw_q.size() == 0 || w_q.size() == 0) `uvm_error("axil_monitor", "B response without a pending write")
       else begin
-        item       = aw_q.pop_front();
-        w_item     = w_q.pop_front();
-        item.write = 1'b1;
-        item.wdata = w_item.wdata;
-        item.wstrb = w_item.wstrb;
-        item.resp  = vif.mon_cb.bresp;
+        item           = aw_q.pop_front();
+        w_item         = w_q.pop_front();
+        item.write     = 1'b1;
+        item.wdata     = w_item.wdata;
+        item.wstrb     = w_item.wstrb;
+        item.resp      = vif.mon_cb.bresp;
+        //cov icin
+        item.w_wait    = w_item.w_wait;
+        item.resp_wait = b_cnt;
+        item.overlap   = (ar_q.size() != 0) || (vif.mon_cb.arvalid === 1'b1);
         `uvm_info("axil_monitor", item.convert2string(), UVM_HIGH)
         ap.write(item);
       end
@@ -71,14 +80,24 @@ class axil_monitor extends uvm_monitor;
     if (vif.mon_cb.rvalid === 1'b1 && vif.mon_cb.rready === 1'b1) begin
       if (ar_q.size() == 0) `uvm_error("axil_monitor", "R response without a pending read")
       else begin
-        item       = ar_q.pop_front();
-        item.write = 1'b0;
-        item.rdata = vif.mon_cb.rdata;
-        item.resp  = vif.mon_cb.rresp;
+        item           = ar_q.pop_front();
+        item.write     = 1'b0;
+        item.rdata     = vif.mon_cb.rdata;
+        item.resp      = vif.mon_cb.rresp;
+        //cov icin
+        item.resp_wait = r_cnt;
+        item.overlap   = (aw_q.size() != 0) || (vif.mon_cb.awvalid === 1'b1);
         `uvm_info("axil_monitor", item.convert2string(), UVM_HIGH)
         ap.write(item);
       end
     end
+  endfunction
+
+  function void count_waits();
+    aw_cnt = (vif.mon_cb.awvalid === 1'b1 && vif.mon_cb.awready !== 1'b1) ? aw_cnt + 1 : 0;
+    w_cnt  = (vif.mon_cb.wvalid === 1'b1 && vif.mon_cb.wready !== 1'b1) ? w_cnt + 1 : 0;
+    b_cnt  = (vif.mon_cb.bvalid === 1'b1 && vif.mon_cb.bready !== 1'b1) ? b_cnt + 1 : 0;
+    r_cnt  = (vif.mon_cb.rvalid === 1'b1 && vif.mon_cb.rready !== 1'b1) ? r_cnt + 1 : 0;
   endfunction
 
   virtual function void check_phase(uvm_phase phase);
